@@ -1,0 +1,131 @@
+====================================================================
+
+SALARY MITRA - RUNNING COMMANDS & DEMO CREDENTIALS
+
+====================================================================
+
+
+
+1. DEMO ACCOUNT CREDENTIALS
+
+--------------------------------------------------------------------
+
+Email    : dev@example.com
+
+Password : Password123!
+
+
+
+
+
+2. LOCAL APPLICATION URLS
+
+--------------------------------------------------------------------
+
+Backend API      : http://localhost:5000/api/v1
+
+Web Dashboard    : http://localhost:5173
+
+Mobile (Web)     : http://localhost:8081
+
+
+
+
+
+3. TERMINAL 1: BACKEND API SERVER (apps/api)
+
+--------------------------------------------------------------------
+
+cd F:\SalaryMitra\apps\api
+
+npm.cmd install
+
+npm.cmd run dev
+
+
+
+
+
+4. TERMINAL 2 (OPTIONAL): AGENDA EMAIL & PDF WORKER (apps/api)
+
+--------------------------------------------------------------------
+
+cd F:\SalaryMitra\apps\api
+
+node src/worker.js
+
+
+
+
+
+5. TERMINAL 3: WEB DASHBOARD (apps/web)
+
+--------------------------------------------------------------------
+
+cd F:\SalaryMitra\apps\web
+
+npm.cmd install
+
+npm.cmd run dev
+
+
+
+
+
+6. TERMINAL 4: MOBILE APP (apps/mobile)
+
+--------------------------------------------------------------------
+
+cd F:\SalaryMitra\apps\mobile
+
+npm.cmd install
+
+npx.cmd expo start -c
+
+
+
+
+
+7. ENVIRONMENT VARIABLES (.env)
+
+--------------------------------------------------------------------
+
+[apps/api/.env]
+
+PORT=5000
+
+MONGODB_URI=mongodb://127.0.0.1:27017/salary_mitra
+
+JWT_ACCESS_SECRET=your_access_secret_key
+
+JWT_REFRESH_SECRET=your_refresh_secret_key
+
+WEB_ORIGIN=http://localhost:5173
+
+RESEND_API_KEY=re_your_resend_api_key
+
+EMAIL_FROM=noreply@yourdomain.com
+
+
+
+[apps/web/.env]
+
+VITE_API_URL=http://localhost:5000/api/v1
+
+
+
+[apps/mobile/.env]
+
+EXPO_PUBLIC_API_URL=http://localhost:5000/api/v1
+
+
+
+
+
+8. WINDOWS FIREWALL COMMAND (RUN POWERSELL AS ADMINISTRATOR)
+
+--------------------------------------------------------------------
+
+New-NetFirewallRule -DisplayName "SalaryMitra API 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
+
+====================================================================

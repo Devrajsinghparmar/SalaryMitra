@@ -1,0 +1,12 @@
+{
+  "name": "@salary-mitra/shared",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}
