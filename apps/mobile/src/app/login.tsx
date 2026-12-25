@@ -23,8 +23,8 @@ export default function LoginScreen() {
   const { login } = useMobileAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('dev@example.com');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -47,10 +47,7 @@ export default function LoginScreen() {
       setName('');
       setEmail('');
       setPassword('');
-    } else {
-      setEmail('dev@example.com');
-      setPassword('Password123!');
-    }
+    } 
   };
 
   const handleSubmit = async () => {
