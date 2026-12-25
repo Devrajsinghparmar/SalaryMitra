@@ -121,7 +121,7 @@ export default function LoginScreen() {
               <Text style={styles.label}>FULL NAME</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Devraj Singh"
+                placeholder="Enter your full name"
                 placeholderTextColor="#475569"
                 value={name}
                 onChangeText={setName}
@@ -133,7 +133,7 @@ export default function LoginScreen() {
             <Text style={styles.label}>EMAIL</Text>
             <TextInput
               style={styles.input}
-              placeholder="you@example.com"
+              placeholder="Enter your email"
               placeholderTextColor="#475569"
               autoCapitalize="none"
               keyboardType="email-address"
@@ -147,7 +147,7 @@ export default function LoginScreen() {
             <View style={styles.passwordWrapper}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Min 8 chars (e.g., Password123!)"
+                placeholder="Min 8 chars (e.g., Enter your password)"
                 placeholderTextColor="#475569"
                 secureTextEntry={!showPassword}
                 value={password}

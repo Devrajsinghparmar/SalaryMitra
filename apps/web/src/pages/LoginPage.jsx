@@ -123,7 +123,7 @@ export default function LoginPage() {
                 required
                 minLength={2}
                 className="w-full bg-[#060913] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-                placeholder="Devraj Singh"
+                placeholder="Enter your full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -136,7 +136,7 @@ export default function LoginPage() {
               type="email"
               required
               className="w-full bg-[#060913] border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-              placeholder="you@example.com"
+              placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -150,7 +150,7 @@ export default function LoginPage() {
                 required
                 minLength={8}
                 className="w-full bg-[#060913] border border-slate-800 rounded-xl pl-4 pr-11 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
-                placeholder="Min 8 chars (e.g., Password123!)"
+                placeholder="Min 8 chars (e.g., Enter your password)"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
