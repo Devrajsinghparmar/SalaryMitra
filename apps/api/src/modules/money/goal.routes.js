@@ -20,7 +20,7 @@ router.post('/', async (req, res, next) => {
   try {
     const { name, targetAmount, savedAmount = 0, deadline, color } = req.body;
     const goal = await Goal.create({
-      userId: req.user.id,
+      const userId = req.user.id || req.user._id || req.user.userId;
       name,
       targetAmount,
       savedAmount,
