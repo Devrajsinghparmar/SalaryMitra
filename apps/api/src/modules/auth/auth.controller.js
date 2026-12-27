@@ -1,12 +1,21 @@
 import { env } from '../../config/env.js';
 import * as authService from './auth.service.js';
 
+const isProd = env.NODE_ENV === 'production';
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax',
   path: '/api/v1/auth',
   maxAge: 30 * 24 * 60 * 60 * 1000,
+};
+
+const CLEAR_COOKIE_OPTIONS = {
+  httpOnly: COOKIE_OPTIONS.httpOnly,
+  secure: COOKIE_OPTIONS.secure,
+  sameSite: COOKIE_OPTIONS.sameSite,
+  path: COOKIE_OPTIONS.path,
 };
 
 export async function register(req, res, next) {
@@ -65,7 +74,7 @@ export async function logout(req, res, next) {
     const rawRefresh = isMobile ? req.body?.refreshToken : req.cookies?.refreshToken;
 
     await authService.logoutSession(rawRefresh);
-    res.clearCookie('refreshToken', { path: '/api/v1/auth' });
+    res.clearCookie('refreshToken', CLEAR_COOKIE_OPTIONS);
     res.json({ message: 'Logged out' });
   } catch (err) {
     next(err);
