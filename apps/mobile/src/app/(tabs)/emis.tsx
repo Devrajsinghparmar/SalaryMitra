@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatINR, toPaise } from '@salary-mitra/shared';
 import { mobileApi } from '../../api/client';
+import { Theme } from '../../constants/theme';
 
 export default function EmisTab() {
   const queryClient = useQueryClient();
@@ -54,7 +55,7 @@ export default function EmisTab() {
           <TextInput
             style={styles.input}
             placeholder="EMI Name (e.g., Laptop, Bike Loan)"
-            placeholderTextColor="#475569"
+            placeholderTextColor={Theme.textDim}
             value={name}
             onChangeText={setName}
           />
@@ -62,7 +63,7 @@ export default function EmisTab() {
             <TextInput
               style={[styles.input, { flex: 2 }]}
               placeholder="Monthly Amount (₹)"
-              placeholderTextColor="#475569"
+              placeholderTextColor={Theme.textDim}
               keyboardType="numeric"
               value={amount}
               onChangeText={setAmount}
@@ -70,7 +71,7 @@ export default function EmisTab() {
             <TextInput
               style={[styles.input, { flex: 1 }]}
               placeholder="Due Day"
-              placeholderTextColor="#475569"
+              placeholderTextColor={Theme.textDim}
               keyboardType="numeric"
               value={dueDay}
               onChangeText={setDueDay}
@@ -82,26 +83,30 @@ export default function EmisTab() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Active EMIs ({month})</Text>
-          {(emisData?.items || []).map((emi: any) => (
-            <View key={emi._id} style={styles.emiRow}>
-              <View>
-                <Text style={styles.emiName}>{emi.name}</Text>
-                <Text style={styles.emiSub}>
-                  Day {emi.dueDay} • {formatINR(emi.amount)}
-                </Text>
-              </View>
-              {emi.paidThisMonth ? (
-                <View style={styles.paidBadge}>
-                  <Text style={styles.paidText}>Paid</Text>
+          <Text style={styles.cardTitle}>Monthly EMIs ({month})</Text>
+          {(emisData?.items || []).length === 0 ? (
+            <Text style={styles.empty}>No active EMIs added.</Text>
+          ) : (
+            (emisData?.items || []).map((emi: any) => (
+              <View key={emi._id} style={styles.emiRow}>
+                <View>
+                  <Text style={styles.emiName}>{emi.name}</Text>
+                  <Text style={styles.emiSub}>
+                    Due Day {emi.dueDay} • {formatINR(emi.amount)}
+                  </Text>
                 </View>
-              ) : (
-                <TouchableOpacity style={styles.payBtn} onPress={() => markPaid.mutate(emi._id)}>
-                  <Text style={styles.payBtnText}>Mark Paid</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ))}
+                {emi.paidThisMonth ? (
+                  <View style={styles.paidBadge}>
+                    <Text style={styles.paidText}>Paid</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity style={styles.payBtn} onPress={() => markPaid.mutate(emi._id)}>
+                    <Text style={styles.payBtnText}>Mark Paid</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -109,20 +114,58 @@ export default function EmisTab() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#090d16' },
-  scroll: { padding: 18, gap: 16, maxWidth: 600, width: '100%', alignSelf: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: '#f8fafc' },
-  card: { backgroundColor: '#111827', borderRadius: 20, padding: 18, borderWidth: 1, borderColor: '#1f2937', gap: 12 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: '#f8fafc' },
+  container: { flex: 1, backgroundColor: Theme.bg },
+  scroll: { padding: 16, gap: 16, maxWidth: 600, width: '100%', alignSelf: 'center' },
+  title: { fontSize: 22, fontWeight: '800', color: '#fff' },
+  card: {
+    backgroundColor: Theme.surface,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Theme.border,
+    gap: 12,
+  },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: Theme.text },
   row: { flexDirection: 'row', gap: 10 },
-  input: { backgroundColor: '#090d16', color: '#f8fafc', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#1f2937' },
-  primaryBtn: { backgroundColor: '#10b981', padding: 13, borderRadius: 12, alignItems: 'center' },
-  primaryBtnText: { color: '#042f2e', fontWeight: '800' },
-  emiRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#1f2937' },
-  emiName: { color: '#f8fafc', fontWeight: '700', fontSize: 15 },
-  emiSub: { color: '#94a3b8', fontSize: 12, marginTop: 2 },
-  paidBadge: { backgroundColor: 'rgba(16, 185, 129, 0.15)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  paidText: { color: '#10b981', fontWeight: '700', fontSize: 12 },
-  payBtn: { backgroundColor: '#38bdf8', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  payBtnText: { color: '#082f49', fontWeight: '800', fontSize: 12 },
+  input: {
+    backgroundColor: Theme.bg,
+    color: Theme.text,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Theme.border,
+  },
+  primaryBtn: {
+    backgroundColor: Theme.emerald,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  primaryBtnText: { color: '#022c22', fontWeight: '800' },
+  empty: { color: Theme.textDim, fontSize: 13 },
+  emiRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: Theme.border,
+  },
+  emiName: { color: Theme.text, fontWeight: '700', fontSize: 14 },
+  emiSub: { color: Theme.textMuted, fontSize: 12, marginTop: 2 },
+  paidBadge: {
+    backgroundColor: Theme.emeraldSoft,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  paidText: { color: Theme.emerald, fontWeight: '700', fontSize: 12 },
+  payBtn: {
+    backgroundColor: Theme.amber,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  payBtnText: { color: '#0f172a', fontWeight: '800', fontSize: 12 },
 });

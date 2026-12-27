@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Theme } from '../../constants/theme';
 
 export default function TabsLayout() {
   return (
@@ -7,14 +8,15 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0d1320',
-          borderTopColor: '#1f2937',
-          height: 62,
+          backgroundColor: Theme.surface,
+          borderTopColor: Theme.border,
+          borderTopWidth: 1,
+          height: 64,
           paddingBottom: 8,
           paddingTop: 6,
         },
-        tabBarActiveTintColor: '#10b981',
-        tabBarInactiveTintColor: '#64748b',
+        tabBarActiveTintColor: Theme.emerald,
+        tabBarInactiveTintColor: Theme.textDim,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
@@ -22,21 +24,36 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Overview',
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="grid" size={size - 1} color={String(color)} />
+          ),
         }}
       />
       <Tabs.Screen
         name="transactions"
         options={{
-          title: 'Activity',
-          tabBarIcon: ({ color, size }) => <Ionicons name="swap-vertical" size={size} color={color} />,
+          title: 'Transactions',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="swap-horizontal" size={size} color={String(color)} />
+          ),
         }}
       />
       <Tabs.Screen
         name="emis"
         options={{
           title: 'EMIs',
-          tabBarIcon: ({ color, size }) => <Ionicons name="calendar" size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="calendar" size={size - 1} color={String(color)} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Statements',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="document-text" size={size - 1} color={String(color)} />
+          ),
         }}
       />
     </Tabs>

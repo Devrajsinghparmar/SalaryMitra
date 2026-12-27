@@ -63,3 +63,26 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+export const Theme = {
+  bg: '#060913',
+  surface: '#0b101d',
+  surfaceAlt: '#0f172a',
+  border: '#1e293b',
+  text: '#f1f5f9',
+  textMuted: '#94a3b8',
+  textDim: '#64748b',
+  emerald: '#10b981',
+  emeraldSoft: 'rgba(16, 185, 129, 0.14)',
+  emeraldBorder: 'rgba(16, 185, 129, 0.30)',
+  sky: '#38bdf8',
+  skySoft: 'rgba(56, 189, 248, 0.14)',
+  violet: '#a78bfa',
+  violetSoft: 'rgba(167, 139, 250, 0.14)',
+  amber: '#f59e0b',
+  amberSoft: 'rgba(245, 158, 11, 0.14)',
+  amberBorder: 'rgba(245, 158, 11, 0.35)',
+  rose: '#f43f5e',
+  roseSoft: 'rgba(244, 63, 94, 0.14)',
+  roseBorder: 'rgba(244, 63, 94, 0.35)',
+};

@@ -14,51 +14,61 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatINR, toPaise } from '@salary-mitra/shared';
 import { mobileApi } from '../../api/client';
 import { useMobileAuth } from '../../context/MobileAuthContext';
+import { Theme } from '../../constants/theme';
+
+const PAYMENT_MODES = ['UPI', 'CARD', 'CASH', 'NETBANKING'];
 
 export default function OverviewTab() {
   const { logout } = useMobileAuth();
+  const user = { name: 'Account', email: undefined };
   const queryClient = useQueryClient();
   const month = new Date().toISOString().slice(0, 7);
 
   const [amount, setAmount] = useState('');
-  const [selectedCat, setSelectedCat] = useState('');
-  const [paymentMode, setPaymentMode] = useState('UPI');
   const [note, setNote] = useState('');
-  const [toast, setToast] = useState('');
+  const [mode, setMode] = useState('UPI');
+  const [selectedCat, setSelectedCat] = useState('');
 
-  const { data: summary, isRefetching, refetch } = useQuery({
+  const {
+    data: summary,
+    isRefetching,
+    refetch,
+  } = useQuery({
     queryKey: ['mobile-summary', month],
     queryFn: async () => (await mobileApi.get(`/analytics/summary?month=${month}`)).data,
   });
 
-  const { data: categoriesData } = useQuery({
+  const { data: catData } = useQuery({
     queryKey: ['mobile-categories'],
     queryFn: async () => (await mobileApi.get('/categories')).data,
   });
+
+  const { data: expensesData } = useQuery({
+    queryKey: ['mobile-expenses', month],
+    queryFn: async () => (await mobileApi.get(`/expenses?month=${month}`)).data,
+  });
+
+  const categories = catData?.items || [];
+  const activeCategory = selectedCat || categories[0]?._id || '';
 
   const addExpense = useMutation({
     mutationFn: (payload: any) => mobileApi.post('/expenses', payload),
     onSuccess: () => {
       setAmount('');
       setNote('');
-      setToast('Expense saved');
-      setTimeout(() => setToast(''), 2500);
       queryClient.invalidateQueries({ queryKey: ['mobile-summary'] });
       queryClient.invalidateQueries({ queryKey: ['mobile-expenses'] });
     },
   });
 
-  const categories = categoriesData?.items || [];
-  const activeCatId = selectedCat || categories[0]?._id || '';
-
-  const handleQuickSave = () => {
-    if (!amount || Number(amount) <= 0 || !activeCatId) return;
+  const handleSaveExpense = () => {
+    if (!amount || Number(amount) <= 0 || !activeCategory) return;
     addExpense.mutate({
-      categoryId: activeCatId,
       amount: toPaise(amount),
+      categoryId: activeCategory,
+      paymentMode: mode,
+      note: note.trim(),
       date: new Date().toISOString(),
-      note,
-      paymentMode,
     });
   };
 
@@ -66,104 +76,186 @@ export default function OverviewTab() {
     <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor="#10b981" />}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => { void refetch(); }}
+            tintColor={Theme.emerald}
+          />
+        }
       >
-        {/* Top Bar */}
+        {/* Brand Header (Matches Web Sidebar Brand) */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>{month}</Text>
-            <Text style={styles.title}>Salary Mitra</Text>
+          <View style={styles.brandRow}>
+            <View style={styles.logoBadge}>
+              <Ionicons name="wallet" size={18} color="#022c22" />
+            </View>
+            <View>
+              <Text style={styles.brandTitle}>Salary Mitra</Text>
+              <Text style={styles.brandSub}>Smart Cashflow • {month}</Text>
+            </View>
           </View>
-          <TouchableOpacity onPress={logout} style={styles.iconBtn}>
-            <Ionicons name="log-out-outline" size={20} color="#94a3b8" />
+
+          <TouchableOpacity onPress={logout} style={styles.logoutBtn}>
+            <Ionicons name="log-out-outline" size={18} color={Theme.textMuted} />
           </TouchableOpacity>
         </View>
 
-        {/* Hero Balance Card */}
-        <View style={styles.heroCard}>
-          <Text style={styles.heroLabel}>NET SAVINGS THIS MONTH</Text>
-          <Text style={styles.heroAmount}>{formatINR(summary?.savings ?? 0)}</Text>
-          <View style={styles.heroDivider} />
-          <View style={styles.heroStatsRow}>
-            <View>
-              <Text style={styles.miniLabel}>INCOME</Text>
-              <Text style={[styles.miniVal, { color: '#10b981' }]}>{formatINR(summary?.income ?? 0)}</Text>
-            </View>
-            <View>
-              <Text style={styles.miniLabel}>EXPENSES</Text>
-              <Text style={[styles.miniVal, { color: '#f43f5e' }]}>{formatINR(summary?.expenseTotal ?? 0)}</Text>
-            </View>
-            <View>
-              <Text style={styles.miniLabel}>SAFE / DAY</Text>
-              <Text style={[styles.miniVal, { color: '#38bdf8' }]}>{formatINR(summary?.safeDailyLimit ?? 0)}</Text>
-            </View>
+        {/* EMI Warning Banner */}
+        {summary?.emiWarning && (
+          <View style={styles.warningBanner}>
+            <Ionicons name="warning" size={16} color={Theme.amber} />
+            <Text style={styles.warningText}>
+              Warning: Your EMI-to-income ratio is {summary.emiRatio}% (above the recommended 40%
+              limit).
+            </Text>
+          </View>
+        )}
+
+        {/* 2x2 KPI Grid (Matches Web Dashboard KPI Cards) */}
+        <View style={styles.kpiGrid}>
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>Monthly Income</Text>
+            <Text style={[styles.kpiValue, { color: Theme.emerald }]}>
+              {formatINR(summary?.income ?? 0)}
+            </Text>
+            <Text style={styles.kpiSub}>Savings Rate: {summary?.savingsRate ?? 0}%</Text>
+          </View>
+
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>Net Savings</Text>
+            <Text
+              style={[
+                styles.kpiValue,
+                { color: (summary?.savings ?? 0) >= 0 ? Theme.sky : Theme.rose },
+              ]}
+            >
+              {formatINR(summary?.savings ?? 0)}
+            </Text>
+            <Text style={styles.kpiSub}>Spent: {formatINR(summary?.expenseTotal ?? 0)}</Text>
+          </View>
+
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>Safe Daily Limit</Text>
+            <Text style={[styles.kpiValue, { color: Theme.violet }]}>
+              {formatINR(summary?.safeDailyLimit ?? 0)}
+            </Text>
+            <Text style={styles.kpiSub}>{summary?.daysLeft ?? 0} days left in month</Text>
+          </View>
+
+          <View style={styles.kpiCard}>
+            <Text style={styles.kpiLabel}>Monthly EMIs</Text>
+            <Text style={[styles.kpiValue, { color: Theme.amber }]}>
+              {formatINR(summary?.emiTotal ?? 0)}
+            </Text>
+            <Text style={styles.kpiSub} numberOfLines={1}>
+              {summary?.nextEmi
+                ? `Next: ${summary.nextEmi.name} (Day ${summary.nextEmi.dueDay})`
+                : 'No pending EMIs'}
+            </Text>
           </View>
         </View>
 
-        {/* Quick Expense Card */}
+        {/* Quick Add Expense */}
         <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>Quick Expense</Text>
-            {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-          </View>
-
-          <View style={styles.amountRow}>
-            <Text style={styles.rupee}>₹</Text>
+          <Text style={styles.cardTitle}>Quick Add Expense</Text>
+          <View style={styles.row}>
             <TextInput
-              style={styles.amountInput}
-              placeholder="0"
-              placeholderTextColor="#334155"
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Amount (₹)"
+              placeholderTextColor={Theme.textDim}
               keyboardType="numeric"
               value={amount}
               onChangeText={setAmount}
             />
+            <TextInput
+              style={[styles.input, { flex: 1.4 }]}
+              placeholder="Note (optional)"
+              placeholderTextColor={Theme.textDim}
+              value={note}
+              onChangeText={setNote}
+            />
           </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {categories.map((cat: any) => {
-              const active = cat._id === activeCatId;
+          {/* Payment Modes */}
+          <View style={styles.pillRow}>
+            {PAYMENT_MODES.map((m) => {
+              const active = mode === m;
               return (
                 <TouchableOpacity
-                  key={cat._id}
-                  onPress={() => setSelectedCat(cat._id)}
+                  key={m}
+                  onPress={() => setMode(m)}
                   style={[styles.pill, active && styles.pillActive]}
                 >
-                  <Text style={[styles.pillText, active && styles.pillTextActive]}>{cat.name}</Text>
+                  <Text style={[styles.pillText, active && styles.pillTextActive]}>{m}</Text>
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
-
-          <View style={styles.modeRow}>
-            {['UPI', 'Card', 'Cash'].map((mode) => (
-              <TouchableOpacity
-                key={mode}
-                onPress={() => setPaymentMode(mode)}
-                style={[styles.modeBtn, paymentMode === mode && styles.modeBtnActive]}
-              >
-                <Text style={[styles.modeText, paymentMode === mode && styles.modeTextActive]}>{mode}</Text>
-              </TouchableOpacity>
-            ))}
           </View>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Add a note (e.g., Lunch, Metro, Groceries)"
-            placeholderTextColor="#475569"
-            value={note}
-            onChangeText={setNote}
-          />
+          {/* Categories */}
+          {categories.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 2 }}>
+              <View style={styles.pillRow}>
+                {categories.map((c: any) => {
+                  const active = activeCategory === c._id;
+                  return (
+                    <TouchableOpacity
+                      key={c._id}
+                      onPress={() => setSelectedCat(c._id)}
+                      style={[styles.pill, active && styles.pillEmerald]}
+                    >
+                      <Text style={[styles.pillText, active && { color: Theme.emerald }]}>
+                        {c.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          )}
 
           <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={handleQuickSave}
+            style={[styles.primaryBtn, addExpense.isPending && { opacity: 0.6 }]}
+            onPress={handleSaveExpense}
             disabled={addExpense.isPending}
           >
-            <Ionicons name="add-circle" size={18} color="#042f2e" />
             <Text style={styles.primaryBtnText}>
-              {addExpense.isPending ? 'Saving...' : 'Record Expense'}
+              {addExpense.isPending ? 'Saving...' : 'Save Expense'}
             </Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Recent Expenses */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Recent Expenses</Text>
+          {(expensesData?.items || []).length === 0 ? (
+            <Text style={styles.empty}>No expenses recorded yet.</Text>
+          ) : (
+            (expensesData?.items || []).slice(0, 5).map((exp: any) => (
+              <View key={exp._id} style={styles.txRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.txTitle}>
+                    {exp.categoryId?.name || 'Expense'}{' '}
+                    <Text style={styles.txMode}>({exp.paymentMode})</Text>
+                  </Text>
+                  {exp.note ? <Text style={styles.txSub}>{exp.note}</Text> : null}
+                </View>
+                <Text style={styles.txAmount}>-{formatINR(exp.amount)}</Text>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* Account Badge (Matches Web Sidebar Bottom Card) */}
+        <View style={styles.userCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{((user?.name || user?.email || 'U')[0]).toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.userName}>{user?.name || 'Account'}</Text>
+            <Text style={styles.userEmail}>{user?.email}</Text>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -171,99 +263,125 @@ export default function OverviewTab() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#090d16' },
-  scroll: { padding: 18, gap: 18, maxWidth: 600, width: '100%', alignSelf: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  eyebrow: { fontSize: 12, color: '#10b981', fontWeight: '700', letterSpacing: 1 },
-  title: { fontSize: 24, fontWeight: '800', color: '#f8fafc' },
-  iconBtn: {
-    width: 40,
-    height: 40,
+  container: { flex: 1, backgroundColor: Theme.bg },
+  scroll: { padding: 16, gap: 16, maxWidth: 600, width: '100%', alignSelf: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logoBadge: {
+    width: 38,
+    height: 38,
     borderRadius: 12,
-    backgroundColor: '#111827',
-    borderWidth: 1,
-    borderColor: '#1f2937',
+    backgroundColor: Theme.emerald,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  heroCard: {
-    backgroundColor: '#111827',
-    borderRadius: 22,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#1f2937',
-  },
-  heroLabel: { fontSize: 11, fontWeight: '700', color: '#94a3b8', letterSpacing: 0.8 },
-  heroAmount: { fontSize: 34, fontWeight: '800', color: '#f8fafc', marginTop: 6, fontVariant: ['tabular-nums'] },
-  heroDivider: { height: 1, backgroundColor: '#1f2937', marginVertical: 16 },
-  heroStatsRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  miniLabel: { fontSize: 10, fontWeight: '700', color: '#64748b', letterSpacing: 0.6 },
-  miniVal: { fontSize: 15, fontWeight: '700', marginTop: 4, fontVariant: ['tabular-nums'] },
-  card: {
-    backgroundColor: '#111827',
-    borderRadius: 22,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#1f2937',
-    gap: 14,
-  },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: '#f8fafc' },
-  toast: { fontSize: 12, fontWeight: '700', color: '#10b981' },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#090d16',
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: '#1f2937',
-  },
-  rupee: { fontSize: 26, fontWeight: '700', color: '#10b981', marginRight: 8 },
-  amountInput: { flex: 1, fontSize: 28, fontWeight: '800', color: '#f8fafc', paddingVertical: 12 },
-  pill: {
-    backgroundColor: '#090d16',
-    borderWidth: 1,
-    borderColor: '#1f2937',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-  },
-  pillActive: { backgroundColor: '#10b981', borderColor: '#10b981' },
-  pillText: { color: '#94a3b8', fontSize: 13, fontWeight: '600' },
-  pillTextActive: { color: '#042f2e', fontWeight: '800' },
-  modeRow: { flexDirection: 'row', gap: 8 },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#090d16',
-    borderWidth: 1,
-    borderColor: '#1f2937',
-    alignItems: 'center',
-  },
-  modeBtnActive: { borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.1)' },
-  modeText: { color: '#64748b', fontSize: 13, fontWeight: '600' },
-  modeTextActive: { color: '#38bdf8', fontWeight: '700' },
-  input: {
-    backgroundColor: '#090d16',
-    color: '#f8fafc',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  brandTitle: { fontSize: 16, fontWeight: '800', color: '#fff' },
+  brandSub: { fontSize: 11, fontWeight: '500', color: Theme.emerald },
+  logoutBtn: {
+    padding: 9,
     borderRadius: 12,
+    backgroundColor: Theme.surface,
     borderWidth: 1,
-    borderColor: '#1f2937',
-    fontSize: 14,
+    borderColor: Theme.border,
   },
-  primaryBtn: {
-    backgroundColor: '#10b981',
-    paddingVertical: 14,
-    borderRadius: 12,
+  warningBanner: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: Theme.amberSoft,
+    borderWidth: 1,
+    borderColor: Theme.amberBorder,
+    borderRadius: 14,
+    padding: 12,
   },
-  primaryBtnText: { color: '#042f2e', fontWeight: '800', fontSize: 15 },
+  warningText: { flex: 1, fontSize: 12, color: '#fde68a' },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  kpiCard: {
+    width: '48.3%',
+    backgroundColor: Theme.surface,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Theme.border,
+    gap: 4,
+  },
+  kpiLabel: { fontSize: 11, fontWeight: '600', color: Theme.textMuted },
+  kpiValue: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  kpiSub: { fontSize: 11, color: Theme.textDim },
+  card: {
+    backgroundColor: Theme.surface,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Theme.border,
+    gap: 12,
+  },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: Theme.text },
+  row: { flexDirection: 'row', gap: 10 },
+  input: {
+    backgroundColor: Theme.bg,
+    color: Theme.text,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Theme.border,
+    fontSize: 14,
+  },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: Theme.bg,
+    borderWidth: 1,
+    borderColor: Theme.border,
+  },
+  pillActive: { backgroundColor: Theme.skySoft, borderColor: Theme.sky },
+  pillEmerald: { backgroundColor: Theme.emeraldSoft, borderColor: Theme.emeraldBorder },
+  pillText: { fontSize: 11, fontWeight: '600', color: Theme.textMuted },
+  pillTextActive: { color: Theme.sky },
+  primaryBtn: {
+    backgroundColor: Theme.emerald,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  primaryBtnText: { color: '#022c22', fontWeight: '800', fontSize: 14 },
+  empty: { color: Theme.textDim, fontSize: 13 },
+  txRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: Theme.border,
+  },
+  txTitle: { color: Theme.text, fontWeight: '600', fontSize: 14 },
+  txMode: { color: Theme.textMuted, fontSize: 11, fontWeight: '400' },
+  txSub: { color: Theme.textDim, fontSize: 12, marginTop: 2 },
+  txAmount: { color: Theme.rose, fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] },
+  userCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: Theme.surface,
+    borderWidth: 1,
+    borderColor: Theme.border,
+  },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    backgroundColor: Theme.emeraldSoft,
+    borderWidth: 1,
+    borderColor: Theme.emeraldBorder,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: { color: Theme.emerald, fontWeight: '800', fontSize: 13 },
+  userName: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  userEmail: { color: Theme.textMuted, fontSize: 11 },
 });
