@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   CalendarClock,
   FileText,
+  Flag,
   LogOut,
   Wallet,
   Menu,
@@ -17,6 +18,7 @@ import DashboardPage from './pages/DashboardPage';
 import TransactionsPage from './pages/TransactionsPage';
 import EmisPage from './pages/EmisPage';
 import ReportsPage from './pages/ReportsPage';
+import GoalsPage from './pages/goalsPage';
 
 function ProtectedShell() {
   const { user, loading, logout } = useAuth();
@@ -40,6 +42,7 @@ function ProtectedShell() {
     { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
     { to: '/emis', label: 'EMI Schedule', icon: CalendarClock },
     { to: '/reports', label: 'Statements', icon: FileText },
+    { to: '/goals', label: 'Goals', icon: Flag },
   ];
 
   const SidebarContent = () => (
@@ -48,7 +51,7 @@ function ProtectedShell() {
         {/* Brand */}
         <div className="flex items-center justify-between px-2 mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20">
+            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20">
               <Wallet size={20} strokeWidth={2.4} />
             </div>
             <div>
@@ -80,7 +83,7 @@ function ProtectedShell() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/5 text-emerald-300 border border-emerald-500/30 shadow-sm'
+                    ? 'bg-linear-to-r from-emerald-500/20 to-emerald-500/5 text-emerald-300 border border-emerald-500/30 shadow-sm'
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
                 }`
               }
@@ -173,6 +176,7 @@ export default function App() {
           <Route path="/transactions" element={<TransactionsPage />} />
           <Route path="/emis" element={<EmisPage />} />
           <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/goals" element={<GoalsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

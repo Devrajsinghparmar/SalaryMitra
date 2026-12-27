@@ -10,8 +10,13 @@ import authRoutes from './modules/auth/auth.routes.js';
 import moneyRoutes from './modules/money/money.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import reportRoutes from './modules/reports/reports.routes.js';
+import goalRoutes from './modules/money/goal.routes.js';
+// ...
+
 
 const app = express();
+
+app.use('/api/v1/goals', goalRoutes);
 
 // Required on Render so Express trusts HTTPS headers and real client IPs
 app.set('trust proxy', 1);
