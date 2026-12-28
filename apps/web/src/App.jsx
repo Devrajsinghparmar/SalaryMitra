@@ -18,7 +18,7 @@ import DashboardPage from './pages/DashboardPage';
 import TransactionsPage from './pages/TransactionsPage';
 import EmisPage from './pages/EmisPage';
 import ReportsPage from './pages/ReportsPage';
-import GoalsPage from './pages/goalsPage';
+import GoalsPage from './pages/GoalsPage';
 
 function ProtectedShell() {
   const { user, loading, logout } = useAuth();
